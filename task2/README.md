@@ -21,7 +21,7 @@ finds users with similiar interaction histories and recommends movies they have 
 recommends movies the user has interacted with before
 ### Content Based Recommendation - 
 uses movie genre to find relevent movies
-#Bayesian Personalized Ranking - 
+### Bayesian Personalized Ranking - 
 works by maximizing the posterior probability of a user preferring a known positive item over a randomly chosen negative item
 
 ## Evaluation Results
