@@ -41,3 +41,45 @@ All models were evaluated using Precision@10, Recall@10, NDCG@10, Hit Rate@10 an
 
 The results show that User-Based Collaborative Filtering performed best overall, achieving the highest Precision@10, Recall@10, NDCG@10 and Hit Rate@10. This suggests that users with similar interaction histories often have overlapping interests, making user similarity particularly useful for generating recommendations. Item-Based Collaborative Filtering also performed strongly, indicating that relationships between movies based on shared user interactions are valuable. LightGCN achieved better results than Popularity-Based and BPR recommendations across the ranking metrics, showing that learning user and movie representations through graph connections can capture useful interaction patterns. Content-Based Filtering had the lowest ranking performance, although it achieved the highest catalogue coverage, suggesting that genre similarity helps introduce a wider variety of movies but does not necessarily identify the most relevant ones. Overall, the results highlight the importance of collaborative interaction patterns, while also showing that recommendation quality and catalogue diversity do not always improve together.
 
+## How to Run the Project
+
+Follow these steps to run the Sphere Recommendation System on your local machine.
+
+
+### 1. Clone the Repository
+
+Open your terminal and run:
+
+```bash
+git clone https://github.com/aparajitadas643-star/dahype_AiMltasks_aparajitadas.git
+cd dahype_AiMltasks_aparajitadas
+```
+
+### 2. Install the Required Libraries
+
+Install the Python libraries required for the project:
+
+```bash
+python3 -m pip install pandas numpy scikit-learn scipy torch
+```
+
+### 3. Run the Project
+
+From the main repository folder, run:
+
+```bash
+python3 task2/main.py
+```
+
+### 4. View the Results
+
+After execution, the program will:
+
+- Load and preprocess the MovieLens dataset.
+- Split the interaction data into training and testing sets.
+- Train the recommendation models.
+- Generate movie recommendations.
+- Evaluate the models using Precision@10, Recall@10, NDCG@10, Hit Rate@10 and Coverage.
+- Display the comparative performance of all recommendation models.
+
+**Note:** Run the command from the main repository folder, not from inside the `task2` folder, because the program uses relative paths to access the dataset files.
