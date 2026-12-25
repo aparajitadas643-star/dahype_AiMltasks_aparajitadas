@@ -240,14 +240,41 @@ print(recommend_new_movies(1))
 
 # Evaluate recommendation models
 def evaluate_model(recommendation_function, k=10):
+
     precisions = []
     recalls = []
+    ndcgs = []
+    hit_rates = []
+
     recommended_movies = set()
 
-    for user_id in test_interactions["userId"].unique():
-        recommendations = recommendation_function(user_id, n=k)
+    # Precompute NDCG discounts
+    discounts = 1.0 / np.log2(np.arange(2, k + 2))
 
-        recommended_ids = set(recommendations.head(k)["movieId"])
+    # Find users who have relevant test interactions
+    eligible_users = []
+
+    for user_id in test_interactions["userId"].unique():
+
+        actual_movies = set(
+            test_interactions[
+                test_interactions["userId"] == user_id
+            ]["movieId"]
+        ).intersection(candidate_movie_ids)
+
+        if actual_movies:
+            eligible_users.append(user_id)
+
+    # Evaluate each eligible user
+    for user_id in eligible_users:
+
+        recommendations = recommendation_function(user_id, n=k)
+        # Check whether the model returned k recommendations
+        if len(recommendations) < k:
+            print("Warning: fewer than", k, "recommendations for user", user_id)
+        recommended_list = recommendations.head(k)["movieId"].tolist()
+        recommended_ids = set(recommended_list)
+
         recommended_movies.update(recommended_ids)
 
         actual_movies = set(
@@ -258,20 +285,47 @@ def evaluate_model(recommendation_function, k=10):
 
         relevant_movies = actual_movies.intersection(recommended_ids)
 
+        # Precision@k
         precision = len(relevant_movies) / k
-        recall = (
-            len(relevant_movies) / len(actual_movies)
-            if actual_movies else 0
-        )
+
+        # Recall@k
+        recall = len(relevant_movies) / len(actual_movies)
+
+        # Hit Rate@k
+        hit = 1.0 if len(relevant_movies) > 0 else 0.0
+
+        # NDCG@k
+        relevance = np.array([
+            1.0 if movie_id in actual_movies else 0.0
+            for movie_id in recommended_list
+        ])
+
+        dcg = np.sum(relevance * discounts[:len(relevance)])
+
+        ideal_hits = min(len(actual_movies), k)
+        idcg = np.sum(discounts[:ideal_hits])
+
+        ndcg = dcg / idcg if idcg > 0 else 0.0
 
         precisions.append(precision)
         recalls.append(recall)
+        ndcgs.append(ndcg)
+        hit_rates.append(hit)
 
+    # Catalogue coverage
     coverage = len(recommended_movies) / len(candidate_movie_ids)
 
-    return np.mean(precisions), np.mean(recalls), coverage
+    return (
+        np.mean(precisions),
+        np.mean(recalls),
+        np.mean(ndcgs),
+        np.mean(hit_rates),
+        coverage,
+        len(eligible_users)
+    )
 
 
+# Recommendation models to compare
 models = {
     "Popularity": recommend_popular_movies,
     "User-Based": recommend_user_based,
@@ -279,13 +333,19 @@ models = {
     "Content-Based": recommend_content_based
 }
 
+
+# Compare all models
 print("\nMODEL COMPARISON")
+print("Candidate catalogue:", len(candidate_movie_ids))
 
 for name, function in models.items():
-    precision, recall, coverage = evaluate_model(function)
+
+    precision, recall, ndcg, hit_rate, coverage, users_evaluated = evaluate_model(function)
 
     print(f"\n{name}")
+    print("Users evaluated:", users_evaluated)
     print(f"Precision@10: {precision:.4f}")
-    print(f"Recall@10: {recall:.4f}")
-    print(f"Coverage: {coverage:.4f}")
-
+    print(f"Recall@10:    {recall:.4f}")
+    print(f"NDCG@10:      {ndcg:.4f}")
+    print(f"Hit Rate@10:  {hit_rate:.4f}")
+    print(f"Coverage:     {coverage:.4f}")
