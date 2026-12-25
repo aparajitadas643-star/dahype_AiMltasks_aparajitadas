@@ -238,6 +238,163 @@ print("\nRecommendations for new movies:")
 print(recommend_new_movies(1))
 
 
+# Map user and movie IDs to matrix positions
+user_ids = train_matrix.index.tolist()
+movie_ids = train_matrix.columns.tolist()
+
+user_id_map = {
+    user_id: index
+    for index, user_id in enumerate(user_ids)
+}
+
+movie_id_map = {
+    movie_id: index
+    for index, movie_id in enumerate(movie_ids)
+}
+
+# Store positive movies for each user
+user_positive_items = {}
+
+for user_index, user_id in enumerate(user_ids):
+
+    positive_movies = train_interactions[
+        train_interactions["userId"] == user_id
+    ]["movieId"].tolist()
+
+    user_positive_items[user_index] = {
+        movie_id_map[movie_id]
+        for movie_id in positive_movies
+    }
+
+
+# Train BPR model
+def train_bpr(
+    factors=32,
+    epochs=10,
+    learning_rate=0.01,
+    regularization=0.01
+):
+
+    number_of_users = len(user_ids)
+    number_of_movies = len(movie_ids)
+
+    rng = np.random.default_rng(42)
+
+    # Initialise latent factors
+    user_factors = rng.normal(
+        0, 0.1, (number_of_users, factors)
+    )
+
+    movie_factors = rng.normal(
+        0, 0.1, (number_of_movies, factors)
+    )
+
+    # Positive user-movie interactions
+    positive_pairs = train_interactions[
+        ["userId", "movieId"]
+    ].to_numpy().copy()
+
+    for epoch in range(epochs):
+        positive_pairs = positive_pairs.copy()
+        rng.shuffle(positive_pairs)
+
+        for user_id, positive_movie_id in positive_pairs:
+
+            user_index = user_id_map[user_id]
+            positive_movie_index = movie_id_map[positive_movie_id]
+
+            # Sample a negative movie
+            negative_movie_index = rng.integers(number_of_movies)
+
+            while negative_movie_index in user_positive_items[user_index]:
+                negative_movie_index = rng.integers(number_of_movies)
+
+            # Get latent vectors
+            user_vector = user_factors[user_index].copy()
+            positive_vector = movie_factors[positive_movie_index].copy()
+            negative_vector = movie_factors[negative_movie_index].copy()
+
+            # Calculate scores
+            positive_score = np.dot(user_vector, positive_vector)
+            negative_score = np.dot(user_vector, negative_vector)
+
+            score_difference = positive_score - negative_score
+
+            # BPR gradient
+            gradient = 1.0 / (1.0 + np.exp(np.clip(score_difference, -50, 50)))
+
+            # Update user factors
+            user_factors[user_index] += learning_rate * (
+                gradient * (positive_vector - negative_vector)
+                - regularization * user_vector
+            )
+
+            # Update positive movie factors
+            movie_factors[positive_movie_index] += learning_rate * (
+                gradient * user_vector
+                - regularization * positive_vector
+            )
+
+            # Update negative movie factors
+            movie_factors[negative_movie_index] += learning_rate * (
+                -gradient * user_vector
+                - regularization * negative_vector
+            )
+
+        print(f"BPR Epoch {epoch + 1}/{epochs} completed")
+
+    return user_factors, movie_factors
+
+
+# Train the model
+bpr_user_factors, bpr_movie_factors = train_bpr()
+
+
+# Generate BPR recommendations
+def recommend_bpr(user_id, n=10):
+
+    if user_id not in user_id_map:
+        return recommend_new_user(n)
+
+    user_index = user_id_map[user_id]
+
+    # Calculate scores for all movies
+    scores = np.dot(
+        bpr_movie_factors,
+        bpr_user_factors[user_index]
+    )
+
+    # Exclude movies already interacted with
+    watched_movies = user_positive_items[user_index]
+
+    scores[list(watched_movies)] = -np.inf
+
+    # Select top recommendations
+    top_indices = np.argsort(scores)[::-1][:n]
+
+    recommended_movie_ids = [
+        movie_ids[index]
+        for index in top_indices
+    ]
+
+    recommendations = movies[
+        movies["movieId"].isin(recommended_movie_ids)
+    ].copy()
+
+    recommendations["score"] = recommendations["movieId"].map(
+        dict(zip(recommended_movie_ids, scores[top_indices]))
+    )
+
+    return recommendations.sort_values(
+        "score", ascending=False
+    )
+
+
+# Display BPR recommendations
+print("\nBPR recommendations:")
+print(recommend_bpr(1))
+
+
 # Evaluate recommendation models
 def evaluate_model(recommendation_function, k=10):
 
@@ -330,7 +487,8 @@ models = {
     "Popularity": recommend_popular_movies,
     "User-Based": recommend_user_based,
     "Item-Based": recommend_item_based,
-    "Content-Based": recommend_content_based
+    "Content-Based": recommend_content_based,
+    "BPR": recommend_bpr
 }
 
 
