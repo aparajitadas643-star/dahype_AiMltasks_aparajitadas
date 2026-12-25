@@ -1,4 +1,8 @@
-Task 2: Building a Sphere Recommendation System
+# Sphere Recommendation System
+
+A recommendation system built using the MovieLens Latest Small dataset, treating movies as Spheres and user ratings as evidence of joining those Spheres.
+
+The objective is to recommend movies that a user has not interacted with before, using different recommendation approaches and comparing their performance.
 
 ## Dataset:
 
@@ -9,6 +13,15 @@ The MovieLens Latest Small dataset contains:
 | Total Movies | 9,724 |
 | Total Interactions | 100,836 |
 
+## How interactions are interpreted
+
+For this assignment, each movie is treated as a Sphere, and every rating record is treated as a user joining that Sphere.
+
+Therefore, the numerical rating is not used as a measure of preference. Every recorded user-movie interaction is converted into a binary interaction:
+
+1 means the user joined or interacted with the Sphere.
+
+0 means there is no recorded interaction.
 The interactions were split into training and testing data using an 80:20 split for each user
 
 ## Models Implemented:
