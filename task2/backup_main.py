@@ -1,3 +1,20 @@
+# ============================================================
+# BACKUP: BASELINE RECOMMENDATION SYSTEM
+#
+# This file contains the implementation of the following methods:
+# 1. Popularity-Based Recommendation
+# 2. User-Based Collaborative Filtering
+# 3. Item-Based Collaborative Filtering
+# 4. Content-Based Recommendation (Genre Similarity)
+# 5. Cold-Start Recommendation for New Users
+# 6. Cold-Start Recommendation for New Movies (New Spheres)
+#
+# Also includes evaluation using:
+# Precision@10, Recall@10, NDCG@10, Hit Rate@10 and Coverage.
+#
+# This is the baseline version before implementing advanced
+# recommendation methods such as BPR, RP3beta and LightGCN.
+# ============================================================
 import pandas as pd
 import numpy as np
 from sklearn.metrics.pairwise import cosine_similarity
